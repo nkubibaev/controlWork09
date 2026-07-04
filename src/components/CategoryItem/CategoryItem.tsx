@@ -22,7 +22,10 @@ const CategoryItem = ({ category, onEdit, onDelete }: Props) => {
         >
             <Box>
                 <Typography variant="h6">{category.name}</Typography>
-                <Typography color={category.type === "income" ? "success.main" : "error.main"}>
+                <Typography sx={{
+                    color: category.type === "income" ? "success.main" : "error.main",
+                    fontWeight: 700,
+                }}>
                     {category.type}
                 </Typography>
             </Box>

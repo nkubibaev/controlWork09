@@ -1,12 +1,26 @@
-import { Box, Paper, Typography } from "@mui/material";
-import { useEffect } from "react";
+import { Box, Button, Paper, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
 import Spinner from "../../components/Spinner/Spinner";
+import TransactionForm from "../../components/TransactionForm/TransactionForm";
+import TransactionItem from "../../components/TransactionItem/TransactionItem";
 import { useCategoriesStore } from "../../store/categoriesStore";
 import { useTransactionsStore } from "../../store/transactionsStore";
+import type { Transaction, TransactionWithId } from "../../types";
 
 const TransactionsPage = () => {
+    const {
+        transactions,
+        transactionsLoading,
+        transactionsSaving,
+        fetchTransactions,
+        createTransaction,
+        updateTransaction,
+        deleteTransaction,
+    } = useTransactionsStore();
+
     const { categories, fetchCategories } = useCategoriesStore();
-    const { transactions, transactionsLoading, fetchTransactions } = useTransactionsStore();
+    const [open, setOpen] = useState(false);
+    const [editingTransaction, setEditingTransaction] = useState<TransactionWithId | null>(null);
 
     useEffect(() => {
         void fetchCategories();
@@ -23,11 +37,44 @@ const TransactionsPage = () => {
         return sum - transaction.amount;
     }, 0);
 
+    const openCreateModal = () => {
+        setEditingTransaction(null);
+        setOpen(true);
+    };
+
+    const openEditModal = (transaction: TransactionWithId) => {
+        setEditingTransaction(transaction);
+        setOpen(true);
+    };
+
+    const submitTransaction = async (transaction: Transaction) => {
+        if (editingTransaction) {
+            await updateTransaction(editingTransaction.id, transaction);
+        } else {
+            await createTransaction(transaction);
+        }
+
+        await fetchTransactions();
+    };
+
+    const removeTransaction = async (id: string) => {
+        if (confirm("Удалить транзакцию?")) {
+            await deleteTransaction(id);
+            await fetchTransactions();
+        }
+    };
+
     return (
         <Box>
-            <Typography variant="h4" sx={{ mb: 3,  fontWeight: 700 }}>
-                Transactions
-            </Typography>
+            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
+                <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                    Transactions
+                </Typography>
+
+                <Button variant="contained" onClick={openCreateModal}>
+                    Add
+                </Button>
+            </Box>
 
             <Paper sx={{ p: 3, mb: 3, display: "flex", justifyContent: "space-between" }}>
                 <Typography variant="h5" sx={{ fontWeight: 700 }}>
@@ -36,10 +83,8 @@ const TransactionsPage = () => {
 
                 <Typography
                     variant="h5"
+                    sx={{ fontWeight: 700 }}
                     color={total >= 0 ? "success.main" : "error.main"}
-                    sx={{
-                        fontWeight: 700
-                    }}
                 >
                     {total} KGS
                 </Typography>
@@ -49,37 +94,26 @@ const TransactionsPage = () => {
                 <Spinner />
             ) : (
                 <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    {transactions.map((transaction) => {
-                        const category = categories.find(
-                            (item) => item.id === transaction.category
-                        );
-
-                        const isIncome = category?.type === "income";
-
-                        return (
-                            <Paper
-                                key={transaction.id}
-                                sx={{
-                                    p: 2,
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                }}
-                            >
-                                <Typography>
-                                    {new Date(transaction.createdAt).toLocaleString()}
-                                </Typography>
-
-                                <Typography>{category?.name || "Unknown category"}</Typography>
-
-                                <Typography color={isIncome ? "success.main" : "error.main"}>
-                                    {isIncome ? "+" : "-"}
-                                    {transaction.amount} KGS
-                                </Typography>
-                            </Paper>
-                        );
-                    })}
+                    {transactions.map((transaction) => (
+                        <TransactionItem
+                            key={transaction.id}
+                            transaction={transaction}
+                            categories={categories}
+                            onEdit={openEditModal}
+                            onDelete={removeTransaction}
+                        />
+                    ))}
                 </Box>
             )}
+
+            <TransactionForm
+                open={open}
+                onClose={() => setOpen(false)}
+                onSubmit={submitTransaction}
+                categories={categories}
+                existingTransaction={editingTransaction}
+                loading={transactionsSaving}
+            />
         </Box>
     );
 };
