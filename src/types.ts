@@ -12,3 +12,17 @@ export interface CategoryWithId extends Category {
 export interface CategoriesList {
     [id: string]: Category;
 }
+
+export interface Transaction {
+    category: string;
+    amount: number;
+    createdAt: string;
+}
+
+export interface TransactionWithId extends Transaction {
+    id: string;
+}
+
+export interface TransactionsList {
+    [id: string]: Transaction;
+}
